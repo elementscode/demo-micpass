@@ -1,4 +1,4 @@
-import { NotFoundError, ValidationError, redirect, session, sql } from "@elements/app";
+import { NotFoundError, ValidationError, redirect, session, db } from "@elements/app";
 import { MicEvent, Question, questions } from "#app/shared/services/live";
 
 // No 0/O, 1/I/L: a code read off a projector should not be ambiguous.
@@ -35,15 +35,15 @@ export function createEvent(form: EventForm) {
   }
 
   let code = mintCode();
-  while (!sql(`select 1 from events where code = ${code}`).empty()) {
+  while (!db.query`select 1 from events where code = ${code}`.empty()) {
     code = mintCode();
   }
 
-  let event = sql<MicEvent>(`
+  let event = db.query<MicEvent>`
     insert into events (hostId, title, code, moderated)
          values (${session.getOrThrow("userId")}, ${title}, ${code}, ${form.moderated})
       returning *
-  `).firstOrThrow();
+  `.firstOrThrow();
 
   redirect(`/host/events/${event.id}`);
 }
@@ -55,7 +55,7 @@ export function findEvent(code: string): string {
     throw new ValidationError("Enter the event code.");
   }
 
-  let event = sql<{ code: string }>(`select code from events where code = ${normalized}`).first();
+  let event = db.query<{ code: string }>`select code from events where code = ${normalized}`.first();
   if (!event) {
     throw new NotFoundError(`No event with the code ${normalized}.`);
   }
@@ -97,9 +97,9 @@ export function hostedEvent(id: string): MicEvent | undefined {
     return;
   }
 
-  return sql<MicEvent>(`
+  return db.query<MicEvent>`
     select * from events
      where id = ${id}
        and hostId = ${session.getOrThrow("userId")}
-  `).firstOrThrow("event not found");
+  `.firstOrThrow("event not found");
 }

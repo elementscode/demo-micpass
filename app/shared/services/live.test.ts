@@ -1,4 +1,4 @@
-import { test, assert, equal, sql } from "@elements/app";
+import { test, assert, equal, db } from "@elements/app";
 import {
   Question,
   events,
@@ -52,7 +52,7 @@ test("questions", () => {
     loginAs(host);
     view.update({ ...q, status: "live", pinned: true });
 
-    let stored = sql<Question>(`select * from questions where id = ${q.id}`).firstOrThrow();
+    let stored = db.query<Question>`select * from questions where id = ${q.id}`.firstOrThrow();
     equal(stored.status, "live");
     equal(stored.pinned, true);
   });
@@ -87,7 +87,7 @@ test("votes", () => {
     votes.insert({ questionId: q.id, voterId: VOTER_A });
     votes.insert({ questionId: q.id, voterId: VOTER_B });
 
-    let n = sql<{ n: number }>(`select count(*)::int as n from questionVotes where questionId = ${q.id}`).firstOrThrow().n;
+    let n = db.query<{ n: number }>`select count(*)::int as n from questionVotes where questionId = ${q.id}`.firstOrThrow().n;
     equal(n, 2);
   });
 
@@ -95,7 +95,7 @@ test("votes", () => {
     let host = makeHost("g@test.dev");
     let event = makeEvent(host, "VOTE01");
     let q = questions.view({ eventId: event.id }).insert({ body: "hi", askerId: VOTER_A });
-    sql(`insert into questionVotes (eventId, questionId, voterId) values (${event.id}, ${q.id}, ${VOTER_A})`);
+    db.query`insert into questionVotes (eventId, questionId, voterId) values (${event.id}, ${q.id}, ${VOTER_A})`;
 
     assert(await throws(() => questionVotes.view({ eventId: event.id }).insert({ questionId: q.id, voterId: VOTER_A })));
   });
@@ -171,7 +171,7 @@ test("poll responses", () => {
   test("one answer per voter", async () => {
     let { poll, responses } = choicePoll("k@test.dev", "POLL02", "open");
 
-    sql(`insert into pollResponses (eventId, pollId, voterId, choice) values (${poll.eventId}, ${poll.id}, ${VOTER_A}, 1)`);
+    db.query`insert into pollResponses (eventId, pollId, voterId, choice) values (${poll.eventId}, ${poll.id}, ${VOTER_A}, 1)`;
 
     assert(await throws(() => responses.insert({ pollId: poll.id, voterId: VOTER_A, choice: 0 })));
   });

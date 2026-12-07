@@ -1,4 +1,4 @@
-import { test, assert, equal, session, sql } from "@elements/app";
+import { test, assert, equal, session, db } from "@elements/app";
 import { signin } from "#app/shared/services/auth";
 
 async function throws(fn: () => unknown | Promise<unknown>): Promise<boolean> {
@@ -12,20 +12,20 @@ async function throws(fn: () => unknown | Promise<unknown>): Promise<boolean> {
 
 test("signin", () => {
   test("the right password signs in", () => {
-    sql(`
+    db.query`
       insert into users (email, name, passwordHash)
            values ('ada@test.dev', 'Ada', crypt('correct-horse', genSalt('bf', 4)))
-    `);
+    `;
 
     signin(" ADA@test.dev ", "correct-horse");
     equal(session.get("userName"), "Ada");
   });
 
   test("the wrong password is refused", async () => {
-    sql(`
+    db.query`
       insert into users (email, name, passwordHash)
            values ('ada@test.dev', 'Ada', crypt('correct-horse', genSalt('bf', 4)))
-    `);
+    `;
 
     assert(await throws(() => signin("ada@test.dev", "wrong")));
   });

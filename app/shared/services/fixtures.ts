@@ -1,4 +1,4 @@
-import { session, sql } from "@elements/app";
+import { session, db } from "@elements/app";
 import { MicEvent } from "#app/shared/services/live";
 
 export interface TestHost {
@@ -12,11 +12,11 @@ export interface TestHost {
 export function makeHost(label: string): TestHost {
   let email = `${label}.${crypto.randomUUID()}@test.dev`;
 
-  return sql<TestHost>(`
+  return db.query<TestHost>`
     insert into users (email, name, passwordHash)
          values (${email}, 'Test Host', crypt('password1', genSalt('bf', 4)))
       returning id, name
-  `).firstOrThrow();
+  `.firstOrThrow();
 }
 
 export function loginAs(host: TestHost) {
@@ -26,11 +26,11 @@ export function loginAs(host: TestHost) {
 export function makeEvent(host: TestHost, label: string, moderated = false): MicEvent {
   let code = `${label}${crypto.randomUUID().slice(0, 8)}`.toUpperCase();
 
-  return sql<MicEvent>(`
+  return db.query<MicEvent>`
     insert into events (hostId, title, code, moderated)
          values (${host.id}, 'Test event', ${code}, ${moderated})
       returning *
-  `).firstOrThrow();
+  `.firstOrThrow();
 }
 
 export const VOTER_A = "00000000-0000-4000-8000-00000000000a";

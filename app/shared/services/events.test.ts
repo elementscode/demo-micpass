@@ -1,4 +1,4 @@
-import { test, assert, equal, sql } from "@elements/app";
+import { test, assert, equal, db } from "@elements/app";
 import { askQuestion, findEvent, hostedEvent, normalizeCode } from "#app/shared/services/events";
 import { makeHost, makeEvent, loginAs, VOTER_A } from "#app/shared/services/fixtures";
 
@@ -36,7 +36,7 @@ test("events", () => {
     let q = askQuestion(event.id, VOTER_A, { body: "What is next?", authorName: "" });
 
     equal(q.status, "live");
-    equal(sql<{ n: number }>(`select count(*)::int as n from questions where eventId = ${event.id}`).firstOrThrow().n, 1);
+    equal(db.query<{ n: number }>`select count(*)::int as n from questions where eventId = ${event.id}`.firstOrThrow().n, 1);
   });
 
   test("askQuestion needs a voter id", async () => {

@@ -1,4 +1,4 @@
-import { LiveTable, LiveView, ForbiddenError, ValidationError, session, sql } from "@elements/app";
+import { LiveTable, LiveView, ForbiddenError, ValidationError, session, db } from "@elements/app";
 
 export interface MicEvent {
   id: string;
@@ -73,11 +73,11 @@ function requireVoter(voterId: string | undefined) {
 function requireHost(eventId: string) {
   session.isLoggedInOrThrow();
 
-  let owned = sql(`
+  let owned = db.query`
     select 1 from events
      where id = ${eventId}
        and hostId = ${session.getOrThrow("userId")}
-  `);
+  `;
 
   if (owned.empty()) {
     throw new ForbiddenError();
@@ -86,8 +86,8 @@ function requireHost(eventId: string) {
 
 function storedEventId(table: "questions" | "polls", id: string): string {
   let row = table === "questions"
-    ? sql<{ eventId: string }>(`select eventId from questions where id = ${id}`).first()
-    : sql<{ eventId: string }>(`select eventId from polls where id = ${id}`).first();
+    ? db.query<{ eventId: string }>`select eventId from questions where id = ${id}`.first()
+    : db.query<{ eventId: string }>`select eventId from polls where id = ${id}`.first();
 
   if (!row) {
     throw new ForbiddenError();
@@ -104,14 +104,14 @@ export let events: LiveTable<MicEvent> = new LiveTable<MicEvent>({
   update: (item) => {
     requireHost(item.id);
 
-    return sql<MicEvent>(`
+    return db.query<MicEvent>`
       update events
          set title = ${item.title.trim() || "Untitled event"},
              moderated = ${item.moderated},
              showPollId = ${item.showPollId}
        where id = ${item.id}
    returning *
-    `).firstOrThrow();
+    `.firstOrThrow();
   },
 
   delete: (item) => {
@@ -128,7 +128,7 @@ export let questions: LiveTable<Question> = new LiveTable<Question>({
   insert: (item) => {
     requireVoter(item.askerId);
 
-    let event = sql<{ moderated: boolean }>(`select moderated from events where id = ${item.eventId}`)
+    let event = db.query<{ moderated: boolean }>`select moderated from events where id = ${item.eventId}`
       .firstOrThrow("event not found");
 
     let body = (item.body ?? "").trim();
@@ -157,14 +157,14 @@ export let questions: LiveTable<Question> = new LiveTable<Question>({
 
     // Only one question is pinned at a time; unpinning the rest goes through
     // the view in pinQuestion so every screen hears it.
-    return sql<Question>(`
+    return db.query<Question>`
       update questions
          set status = ${item.status},
              pinned = ${item.pinned},
              answered = ${item.answered}
        where id = ${item.id}
    returning *
-    `).firstOrThrow();
+    `.firstOrThrow();
   },
 
   delete: (item) => {
@@ -177,19 +177,19 @@ export let questionVotes: LiveTable<QuestionVote> = new LiveTable<QuestionVote>(
   insert: (item) => {
     requireVoter(item.voterId);
 
-    let open = sql(`
+    let open = db.query`
       select 1 from questions
        where id = ${item.questionId}
          and eventId = ${item.eventId}
          and status = 'live'
          and not answered
-    `);
+    `;
 
     if (open.empty()) {
       throw new ValidationError("That question is not taking votes.");
     }
 
-    let voted = sql(`select 1 from questionVotes where questionId = ${item.questionId} and voterId = ${item.voterId}`);
+    let voted = db.query`select 1 from questionVotes where questionId = ${item.questionId} and voterId = ${item.voterId}`;
     if (!voted.empty()) {
       throw new ValidationError("You already voted for this question.");
     }
@@ -209,7 +209,7 @@ export let questionVotes: LiveTable<QuestionVote> = new LiveTable<QuestionVote>(
   delete: (item) => {
     requireVoter(item.voterId);
 
-    let stored = sql<QuestionVote>(`select * from questionVotes where id = ${item.id}`).first();
+    let stored = db.query<QuestionVote>`select * from questionVotes where id = ${item.id}`.first();
     if (stored && stored.voterId !== item.voterId) {
       throw new ForbiddenError();
     }
@@ -246,12 +246,12 @@ export let polls: LiveTable<Poll> = new LiveTable<Poll>({
   update: (item) => {
     requireHost(storedEventId("polls", item.id));
 
-    return sql<Poll>(`
+    return db.query<Poll>`
       update polls
          set status = ${item.status}
        where id = ${item.id}
    returning *
-    `).firstOrThrow();
+    `.firstOrThrow();
   },
 
   delete: (item) => {
@@ -264,12 +264,12 @@ export let pollResponses: LiveTable<PollResponse> = new LiveTable<PollResponse>(
   insert: (item) => {
     requireVoter(item.voterId);
 
-    let poll = sql<Poll>(`
+    let poll = db.query<Poll>`
       select * from polls
        where id = ${item.pollId}
          and eventId = ${item.eventId}
          and status = 'open'
-    `).first();
+    `.first();
 
     if (!poll) {
       throw new ValidationError("That poll is closed.");
@@ -291,7 +291,7 @@ export let pollResponses: LiveTable<PollResponse> = new LiveTable<PollResponse>(
       }
     }
 
-    let taken = sql(`select 1 from pollResponses where pollId = ${poll.id} and voterId = ${item.voterId}`);
+    let taken = db.query`select 1 from pollResponses where pollId = ${poll.id} and voterId = ${item.voterId}`;
     if (!taken.empty()) {
       throw new ValidationError("You already answered this poll.");
     }
