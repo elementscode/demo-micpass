@@ -1,12 +1,10 @@
 ![Live Q&A and polls for events, built by Claude Code on Elements: the host console for a Q3 all-hands, with audience questions ranked by votes, a pinned question, and an open poll's results updating as people vote.](https://elements.dev/demos/01a0f3c8-b03e-7fa7-84c4-5f186a0fe28a/poster?v=349ce0c2dc82)
 
-# Live Q&A and polls for events, built by Claude Code on Elements
+# Build your own live Q&A and polling app
 
-> Micpass is a full-stack app built with Claude Code on Elements.
+This repo is a finished live Q&A and polling app, built by Claude Code on Elements. One command runs your own copy. Use the app as it is, or ask Claude Code for the changes you want.
 
-Join codes, audience questions ranked by upvotes, live polls and word clouds, and a presenter screen for the projector.
-
-Use this demo as inspiration, or as the starting point for your own app. Your agent creates a new app with this one as the scaffold, and you prompt it to add whatever features you want. The [demo page](https://elements.dev/demos/01a0f3c8-b03e-7fa7-84c4-5f186a0fe28a) has the prompt that built this app.
+Join codes, audience questions ranked by upvotes, live polls and word clouds, and a presenter screen for the projector. The [demo page](https://elements.dev/demos/01a0f3c8-b03e-7fa7-84c4-5f186a0fe28a) has the prompt that built this app. The source is MIT licensed.
 
 ## Run it on your machine
 
